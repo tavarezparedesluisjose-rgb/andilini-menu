@@ -1,0 +1,43 @@
+rules_version = '2';
+// Reglas de Andilini. Cambia el correo por el (o los) del operador antes de publicar.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOp() {
+      return request.auth != null
+        && request.auth.token.email in ['tavarezparedesluisjose@gmail.com'];
+    }
+    function str(v, max) { return v is string && v.size() <= max; }
+
+    // Precios, agotados y datos del negocio: todos leen, solo el operador cambia
+    match /productos/{id}   { allow read: if true; allow write: if isOp(); }
+    match /config/{id}      { allow read: if true; allow write: if isOp(); }
+
+    // Pedidos: el cliente crea el suyo y lo sigue por su código; solo el operador ve la lista y los mueve
+    match /pedidos/{id} {
+      allow get: if true;
+      allow list, update, delete: if isOp();
+      allow create: if request.resource.data.estado == 'nuevo'
+        && str(request.resource.data.mesa, 6)
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0
+        && request.resource.data.items.size() <= 60
+        && request.resource.data.total is number
+        && request.resource.data.ts is number;
+    }
+
+    // Llamadas al mesero y solicitudes de cuenta
+    match /avisos/{id} {
+      allow create: if request.resource.data.tipo in ['mesero', 'cuenta']
+        && request.resource.data.atendido == false
+        && str(request.resource.data.mesa, 6);
+      allow read, update, delete: if isOp();
+    }
+
+    // Sugerencias de los clientes
+    match /sugerencias/{id} {
+      allow create: if str(request.resource.data.txt, 1000);
+      allow read, delete: if isOp();
+    }
+  }
+}
