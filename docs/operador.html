@@ -321,11 +321,11 @@ $("#lMode").onclick=()=>{setup=!setup;$("#lSetup").classList.toggle("hide",!setu
 const authMsg=err=>{const c=err.code||err.message||"";return c.includes("bad-user")?"El usuario debe tener de 3 a 20 letras o números (puede llevar . _ -), sin espacios.":c.includes("email-already-in-use")?"Ese usuario ya existe. Elige otro.":c.includes("weak-password")?"La clave debe tener al menos 6 caracteres.":/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?"Usuario o clave incorrectos.":c.includes("too-many-requests")?"Demasiados intentos. Espera un momento.":c.includes("ya-configurado")?"El panel ya tiene dueño. Entra con tu usuario.":c.includes("permission-denied")?"El código de activación no es correcto.":(err.message||"No se pudo entrar.")};
 $("#lform").addEventListener("submit",async e=>{e.preventDefault();unlockAudio();$("#lErr").textContent="";$("#lGo").disabled=true;
   const us=$("#lUser").value,pw=$("#lPass").value;
-  try{if(setup)await DB.setupOwner(us,pw,$("#lCode").value.trim().toUpperCase());else await DB.login(us,pw);if(DB.mode==="demo")start({uid:"demo",usuario:DB.cleanUser(us)||"demo"})}
-  catch(err){console.error(err);$("#lErr").textContent=authMsg(err)}
+  try{if(setup){settingUp=true;await DB.setupOwner(us,pw,$("#lCode").value.trim().toUpperCase());settingUp=false;const cu=await DB.current();if(cu)start(cu)}else await DB.login(us,pw);if(DB.mode==="demo")start({uid:"demo",usuario:DB.cleanUser(us)||"demo"})}
+  catch(err){settingUp=false;console.error(err);$("#lErr").textContent=authMsg(err)}
   $("#lGo").disabled=false});
-let started=false;
-DB.onAuth(u=>{if(u)start(u);else if(started)location.reload()});
+let started=false,settingUp=false;
+DB.onAuth(u=>{if(settingUp)return;if(u)start(u);else if(started)location.reload()});
 $("#outBtn").onclick=()=>DB.logout().then(()=>location.reload());
 
 /* ---------------- pestañas ---------------- */

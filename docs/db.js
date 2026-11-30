@@ -48,6 +48,7 @@
       addSugg: async s => { await ready; return fs.collection("sugerencias").add({ ...s, ts: Date.now() }); },
       watchSugg: async (cb, onErr) => { await ready; return keep(snapList(fs.collection("sugerencias").orderBy("ts", "desc").limit(100), cb, onErr)); },
       onAuth: async cb => { await ready; auth.onAuthStateChanged(u => cb(u ? { uid: u.uid, usuario: userOf(u.email) } : null)); },
+      current: async () => { await ready; const u = auth.currentUser; return u ? { uid: u.uid, usuario: userOf(u.email) } : null; },
       login: async (user, pass) => { await ready; return auth.signInWithEmailAndPassword(toEmail(user), pass); },
       setupOwner: async (user, pass, code) => {
         await ready; const email = toEmail(user);
@@ -109,6 +110,7 @@
       removeMember: async uid => { const t = read("operadores") || {}; t.uids = (t.uids || []).filter(x => x !== uid); t.miembros = (t.miembros || []).filter(m => m.uid !== uid); write("operadores", t); },
       watchTeam: async cb => on("operadores", () => cb(read("operadores") || { owner: "demo", ownerUser: "demo", miembros: [] })),
       changePassword: async () => {},
+      current: async () => (sessionStorage.getItem("andidemo_op") ? { uid: "demo", usuario: sessionStorage.getItem("andidemo_op") } : null),
       logout: async () => sessionStorage.removeItem("andidemo_op")
     };
   }
