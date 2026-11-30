@@ -309,7 +309,8 @@ function start(u){
   if(started)return;started=true;
   $("#login").classList.add("hide");$("#app").classList.remove("hide");$("#hWho").textContent=u.email||"";
   try{if("Notification"in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}
-  const permErr=e=>toast("⚠️ Sin permiso para leer: revisa las reglas de Firestore y tu correo de operador");
+  let permShown=false;
+  const permErr=e=>{if(permShown)return;permShown=true;const b=document.createElement("div");b.style.cssText="background:#fde4e6;color:#8a0b1f;border:1.5px solid #f7b9c0;border-radius:16px;padding:14px 16px;margin-bottom:16px;font-weight:600";b.textContent="⚠️ El correo "+(u.email||"")+" no está autorizado como operador, por eso no ves pedidos ni avisos. Hay que agregarlo en las reglas de la base de datos (firestore.rules) o entrar con el correo autorizado.";document.querySelector("main").prepend(b)};
   DB.watchOrders(list=>{
     orders=list.sort((a,b)=>a.ts-b.ts);
     const ids=new Set(orders.map(o=>o.id));
