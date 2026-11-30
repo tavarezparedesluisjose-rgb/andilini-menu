@@ -168,6 +168,10 @@ td.r,th.r{text-align:right;white-space:nowrap}
     <button class="btn w" id="lGo">Entrar</button>
     <p style="margin:14px 0 0;font-size:.88rem"><button type="button" id="lMode" style="color:var(--acc);font-weight:700;text-decoration:underline">¿Primera vez? Crea tu clave</button> · <button type="button" id="lReset" style="color:var(--mut);text-decoration:underline">Olvidé mi clave</button></p>
     <div class="err" id="lErr" role="alert"></div>
+    <div class="hide" id="lVerify" style="margin-top:16px;padding:14px;border-radius:14px;background:#fff7e6;border:1px solid #f6d18b;text-align:left;font-size:.9rem">
+      <b>Confirma tu correo</b><p style="margin:6px 0 10px;color:#5b4a2a">Te enviamos un enlace a <span id="lvMail"></span>. Ábrelo, confírmalo y toca «Ya lo confirmé». Revisa también la carpeta de spam.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" id="lvDone">Ya lo confirmé</button><button class="btn g sm" type="button" id="lvAgain">Reenviar el correo</button><button class="btn g sm" type="button" id="lvOut">Salir</button></div>
+    </div>
     <div class="demo hide" id="lDemo">Modo demo: Firebase todavía no está conectado. Entra con cualquier correo y la clave <b>demo</b>. Abre el menú del cliente en otra pestaña para probar.</div>
   </form>
 </section>
@@ -189,6 +193,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
     <button data-tab="negocio">🏪 Negocio</button>
     <button data-tab="qr">🔳 QR de mesas</button>
     <button data-tab="sugg">💡 Sugerencias</button>
+    <button data-tab="equipo">👥 Equipo</button>
   </nav>
 </header>
 
@@ -251,6 +256,20 @@ td.r,th.r{text-align:right;white-space:nowrap}
     <div class="qrs" id="qrs"></div>
   </section>
 
+  <section data-pane="equipo" class="hide">
+    <div class="sec-t"><h2>Equipo</h2><p>Correos que pueden entrar a este panel. Solo el dueño puede agregar o quitar.</p></div>
+    <div class="form" style="max-width:720px">
+      <div id="tmOwner" style="padding:12px 14px;border-radius:14px;background:var(--soft);font-weight:600"></div>
+      <div id="tmList" style="margin-top:12px"></div>
+      <div id="tmAdd" class="hide" style="margin-top:16px">
+        <label class="l" for="tmEmail">Agregar correo de operador</label>
+        <div style="display:flex;gap:10px"><input class="in" id="tmEmail" type="email" placeholder="cajero@gmail.com"><button class="btn" id="tmGo" type="button">Agregar</button></div>
+        <p style="color:var(--mut);font-size:.85rem;margin-top:10px">Hasta 20 correos. Cada persona entra con «¿Primera vez? Crea tu clave» usando su correo y confirma el enlace que le llega.</p>
+      </div>
+      <p id="tmNote" style="color:var(--mut);font-size:.85rem;margin-top:12px"></p>
+    </div>
+  </section>
+
   <section data-pane="sugg" class="hide">
     <div class="sec-t"><h2>Sugerencias</h2><p>Lo que escriben los clientes desde el menú.</p></div>
     <div id="sgList"></div>
@@ -293,11 +312,19 @@ $("#lReset").onclick=async()=>{const em=$("#lEmail").value.trim();if(!em){$("#lE
 const authMsg=err=>{const c=err.code||"";return c.includes("email-already-in-use")?"Ese correo ya tiene cuenta: toca «Ya tengo clave, entrar».":c.includes("weak-password")?"La clave debe tener al menos 6 caracteres.":c.includes("invalid-email")?"Ese correo no es válido.":/password|credential|user-not-found/i.test(c)?"Correo o clave incorrectos.":c.includes("too-many-requests")?"Demasiados intentos. Espera un momento.":(err.message||"No se pudo entrar.")};
 $("#lform").addEventListener("submit",async e=>{e.preventDefault();unlockAudio();$("#lErr").textContent="";$("#lGo").disabled=true;
   const em=$("#lEmail").value.trim(),pw=$("#lPass").value;
-  try{await (signup?DB.signup(em,pw):DB.login(em,pw));if(DB.mode==="demo")start({email:em||"demo"})}
+  try{await (signup?DB.signup(em,pw):DB.login(em,pw));if(DB.mode==="demo")start({email:em||"demo",verified:true})}
   catch(err){$("#lErr").textContent=authMsg(err)}
   $("#lGo").disabled=false});
 let started=false;
-DB.onAuth(u=>{if(u)start(u);else if(started){location.reload()}});
+function gate(u){
+  if(!u){if(started)location.reload();return}
+  if(!u.verified){$("#lVerify").classList.remove("hide");$("#lvMail").textContent=u.email;$("#lGo").disabled=true;return}
+  $("#lVerify").classList.add("hide");$("#lGo").disabled=false;start(u);
+}
+DB.onAuth(gate);
+$("#lvDone").onclick=async()=>{const u=await DB.refreshUser();if(u&&u.verified)gate(u);else $("#lErr").textContent="Todavía no aparece confirmado. Abre el enlace del correo y vuelve a tocar."};
+$("#lvAgain").onclick=async()=>{try{await DB.sendVerify();$("#lErr").textContent="Listo, te reenviamos el correo."}catch(e){$("#lErr").textContent="Espera un momento antes de pedir otro correo."}};
+$("#lvOut").onclick=()=>DB.logout().then(()=>location.reload());
 $("#outBtn").onclick=()=>DB.logout().then(()=>location.reload());
 
 /* ---------------- pestañas ---------------- */
@@ -310,7 +337,7 @@ function start(u){
   $("#login").classList.add("hide");$("#app").classList.remove("hide");$("#hWho").textContent=u.email||"";
   try{if("Notification"in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}
   let permShown=false;
-  const permErr=e=>{if(permShown)return;permShown=true;const b=document.createElement("div");b.style.cssText="background:#fde4e6;color:#8a0b1f;border:1.5px solid #f7b9c0;border-radius:16px;padding:14px 16px;margin-bottom:16px;font-weight:600";b.textContent="⚠️ El correo "+(u.email||"")+" no está autorizado como operador, por eso no ves pedidos ni avisos. Hay que agregarlo en las reglas de la base de datos (firestore.rules) o entrar con el correo autorizado.";document.querySelector("main").prepend(b)};
+  const permErr=e=>{if(permShown)return;permShown=true;const b=document.createElement("div");b.style.cssText="background:#fde4e6;color:#8a0b1f;border:1.5px solid #f7b9c0;border-radius:16px;padding:14px 16px;margin-bottom:16px;font-weight:600";b.textContent="⚠️ El correo "+(u.email||"")+" no está autorizado como operador, por eso no ves pedidos ni avisos. El dueño ("+OWNER+") tiene que agregarlo en la pestaña Equipo.";document.querySelector("main").prepend(b)};
   DB.watchOrders(list=>{
     orders=list.sort((a,b)=>a.ts-b.ts);
     const ids=new Set(orders.map(o=>o.id));
@@ -326,6 +353,7 @@ function start(u){
   DB.watchProducts(m=>{remote=m;if(!dirtyCount())renderMenuEditor()});
   DB.watchNegocio(fillNegocio);
   DB.watchSugg(renderSugg,()=>{});
+  initTeam(u);
   setInterval(()=>{renderOrders();renderAvisos()},30000);
   initQR();
 }
@@ -413,6 +441,27 @@ function renderHoy(){
 
 /* ---------------- sugerencias ---------------- */
 function renderSugg(list){$("#sgList").innerHTML=list.map(s=>`<div class="sg"><div>${"⭐".repeat(+s.stars||0)}</div><p>${esc(s.txt||"")}</p><small>${s.mesa?"Mesa "+esc(s.mesa)+" · ":""}${new Date(s.ts).toLocaleString("es-DO")}</small></div>`).join("")||`<div class="empty">Todavía no hay sugerencias.</div>`}
+
+/* ---------------- equipo ---------------- */
+let team=[],isOwner=false;
+const OWNER=(window.ANDILINI_DUENO||"").toLowerCase();
+function initTeam(u){
+  isOwner=DB.mode==="demo"||u.email===OWNER;
+  $("#tmOwner").textContent="Dueño: "+(OWNER||"—")+(u.email===OWNER?" (tú)":"");
+  $("#tmAdd").classList.toggle("hide",!isOwner);
+  $("#tmNote").textContent=isOwner?"":"Solo el dueño puede cambiar esta lista.";
+  DB.watchTeam(list=>{team=list;renderTeam()},()=>{$("#tmList").innerHTML=`<p style="color:var(--mut)">No tienes permiso para ver el equipo.</p>`});
+}
+function renderTeam(){
+  $("#tmList").innerHTML=team.length?team.map(e=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)"><span style="flex:1;font-weight:600">${esc(e)}</span>${isOwner?`<button class="btn g sm" type="button" data-rmop="${esc(e)}">Quitar</button>`:""}</div>`).join(""):`<p style="color:var(--mut)">Todavía no hay operadores además del dueño.</p>`;
+}
+$("#tmGo").onclick=async()=>{const e=$("#tmEmail").value.trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){toast("Escribe un correo válido");return}
+  if(e===OWNER||team.includes(e)){toast("Ese correo ya tiene acceso");return}
+  if(team.length>=20){toast("Máximo 20 correos");return}
+  try{await DB.saveTeam([...team,e]);$("#tmEmail").value="";toast("✓ "+e+" ya puede entrar al panel")}catch(err){console.error(err);toast("⚠️ No se pudo guardar")}};
+document.addEventListener("click",async ev=>{const b=ev.target.closest("[data-rmop]");if(!b)return;if(!b.dataset.sure){b.dataset.sure="1";b.textContent="¿Seguro?";return}
+  try{await DB.saveTeam(team.filter(x=>x!==b.dataset.rmop));toast("Acceso quitado")}catch(err){toast("⚠️ No se pudo guardar")}});
 
 /* ---------------- QR ---------------- */
 function initQR(){const base=location.href.replace(/operador\.html.*$/,"index.html");$("#qBase").value=base}
