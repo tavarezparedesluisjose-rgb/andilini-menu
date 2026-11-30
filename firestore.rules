@@ -1,36 +1,39 @@
 rules_version = '2';
 // Reglas de Andilini.
-// Dueño: el correo de abajo. Operadores: la lista config/operadores, que el dueño maneja desde el panel (pestaña Equipo).
-// Todos deben haber confirmado su correo (enlace que llega al crear la clave).
+// Entran con usuario y clave. El documento config/operadores dice quién es el dueño y qué usuarios tienen acceso.
+// El dueño se crea una sola vez en el panel con el código de activación (ver abajo).
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function verified() {
-      return request.auth != null && request.auth.token.email_verified == true;
-    }
-    function isOwner() {
-      return verified() && request.auth.token.email in ['tavarezparedesluisjose@gmail.com'];
-    }
+    function team() { return get(/databases/$(database)/documents/config/operadores).data; }
+    function hasTeam() { return exists(/databases/$(database)/documents/config/operadores); }
+    function isOwner() { return request.auth != null && hasTeam() && team().owner == request.auth.uid; }
     function isOp() {
-      return isOwner() || (verified()
-        && exists(/databases/$(database)/documents/config/operadores)
-        && request.auth.token.email in get(/databases/$(database)/documents/config/operadores).data.emails);
+      return request.auth != null && hasTeam()
+        && (team().owner == request.auth.uid || request.auth.uid in team().uids);
     }
     function str(v, max) { return v is string && v.size() <= max; }
 
-    // Precios y agotados: todos leen, solo operadores cambian
+    // Precios y agotados: todos leen, solo el equipo cambia
     match /productos/{id} { allow read: if true; allow write: if isOp(); }
 
-    // Datos del negocio (todos leen) y lista del equipo (solo operadores la ven, solo el dueño la cambia)
+    // Datos del negocio (todos leen) y el equipo (solo el equipo lo ve, solo el dueño lo cambia)
     match /config/{id} {
       allow read: if id != 'operadores' || isOp();
-      allow write: if (id != 'operadores' && isOp())
+      allow create: if (id != 'operadores' && isOp())
+        || (id == 'operadores' && request.auth != null
+            && request.resource.data.owner == request.auth.uid
+            && request.resource.data.clave == 'CODIGO_DE_ACTIVACION'
+            && request.resource.data.uids is list && request.resource.data.uids.size() == 0);
+      allow update: if (id != 'operadores' && isOp())
         || (id == 'operadores' && isOwner()
-            && request.resource.data.emails is list
-            && request.resource.data.emails.size() <= 20);
+            && request.resource.data.owner == resource.data.owner
+            && request.resource.data.clave == resource.data.clave
+            && request.resource.data.uids is list && request.resource.data.uids.size() <= 30);
+      allow delete: if id != 'operadores' && isOp();
     }
 
-    // Pedidos: el cliente crea el suyo y lo sigue por su código; solo operadores ven la lista y los mueven
+    // Pedidos: el cliente crea el suyo y lo sigue por su código; solo el equipo ve la lista y los mueve
     match /pedidos/{id} {
       allow get: if true;
       allow list, update, delete: if isOp();

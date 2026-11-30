@@ -157,22 +157,23 @@ td.r,th.r{text-align:right;white-space:nowrap}
 <body>
 
 <section id="login">
-  <form class="lbox" id="lform">
+  <form class="lbox" id="lform" autocomplete="on">
     <img src="img/logo-badge.webp" alt="Andilini">
     <h1>Panel del operador</h1>
-    <p>Pedidos, avisos de las mesas y precios del menú.</p>
-    <label class="l" for="lEmail">Correo</label>
-    <input class="in" id="lEmail" type="email" autocomplete="username" required>
+    <p id="lSub">Entra con tu usuario y tu clave.</p>
+    <label class="l" for="lUser">Usuario</label>
+    <input class="in" id="lUser" autocomplete="username" autocapitalize="none" spellcheck="false" required>
     <label class="l" for="lPass">Clave</label>
     <input class="in" id="lPass" type="password" autocomplete="current-password" required>
-    <button class="btn w" id="lGo">Entrar</button>
-    <p style="margin:14px 0 0;font-size:.88rem"><button type="button" id="lMode" style="color:var(--acc);font-weight:700;text-decoration:underline">¿Primera vez? Crea tu clave</button> · <button type="button" id="lReset" style="color:var(--mut);text-decoration:underline">Olvidé mi clave</button></p>
-    <div class="err" id="lErr" role="alert"></div>
-    <div class="hide" id="lVerify" style="margin-top:16px;padding:14px;border-radius:14px;background:#fff7e6;border:1px solid #f6d18b;text-align:left;font-size:.9rem">
-      <b>Confirma tu correo</b><p style="margin:6px 0 10px;color:#5b4a2a">Te enviamos un enlace a <span id="lvMail"></span>. Ábrelo, confírmalo y toca «Ya lo confirmé». Revisa también la carpeta de spam.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" id="lvDone">Ya lo confirmé</button><button class="btn g sm" type="button" id="lvAgain">Reenviar el correo</button><button class="btn g sm" type="button" id="lvOut">Salir</button></div>
+    <div id="lSetup" class="hide">
+      <label class="l" for="lCode">Código de activación</label>
+      <input class="in" id="lCode" autocapitalize="characters" spellcheck="false" placeholder="ANDI-XXXXXX">
     </div>
-    <div class="demo hide" id="lDemo">Modo demo: Firebase todavía no está conectado. Entra con cualquier correo y la clave <b>demo</b>. Abre el menú del cliente en otra pestaña para probar.</div>
+    <button class="btn w" id="lGo">Entrar</button>
+    <p style="margin:14px 0 0;font-size:.85rem;color:var(--mut)" id="lHelp">¿Olvidaste tu clave? Pídele al dueño que te cree un usuario nuevo.</p>
+    <p style="margin:8px 0 0;font-size:.85rem"><button type="button" id="lMode" style="color:var(--acc);font-weight:700;text-decoration:underline">Configuración inicial (solo la primera vez)</button></p>
+    <div class="err" id="lErr" role="alert"></div>
+    <div class="demo hide" id="lDemo">Modo demo: Firebase no está conectado. Entra con cualquier usuario y la clave <b>demo</b>.</div>
   </form>
 </section>
 
@@ -257,16 +258,25 @@ td.r,th.r{text-align:right;white-space:nowrap}
   </section>
 
   <section data-pane="equipo" class="hide">
-    <div class="sec-t"><h2>Equipo</h2><p>Correos que pueden entrar a este panel. Solo el dueño puede agregar o quitar.</p></div>
+    <div class="sec-t"><h2>Equipo</h2><p>Usuarios que pueden entrar a este panel. Solo el dueño crea y quita usuarios.</p></div>
     <div class="form" style="max-width:720px">
       <div id="tmOwner" style="padding:12px 14px;border-radius:14px;background:var(--soft);font-weight:600"></div>
       <div id="tmList" style="margin-top:12px"></div>
-      <div id="tmAdd" class="hide" style="margin-top:16px">
-        <label class="l" for="tmEmail">Agregar correo de operador</label>
-        <div style="display:flex;gap:10px"><input class="in" id="tmEmail" type="email" placeholder="cajero@gmail.com"><button class="btn" id="tmGo" type="button">Agregar</button></div>
-        <p style="color:var(--mut);font-size:.85rem;margin-top:10px">Hasta 20 correos. Cada persona entra con «¿Primera vez? Crea tu clave» usando su correo y confirma el enlace que le llega.</p>
+      <div id="tmAdd" class="hide" style="margin-top:18px;padding-top:16px;border-top:1px dashed var(--line)">
+        <b>Crear usuario nuevo</b>
+        <div class="grid2">
+          <div><label class="l" for="tmName">Nombre (opcional)</label><input class="in" id="tmName" placeholder="María, cajera"></div>
+          <div><label class="l" for="tmUser">Usuario</label><input class="in" id="tmUser" autocapitalize="none" spellcheck="false" placeholder="maria"></div>
+        </div>
+        <label class="l" for="tmPass">Clave (mínimo 6)</label>
+        <div style="display:flex;gap:10px"><input class="in" id="tmPass" type="text" autocomplete="new-password" spellcheck="false"><button class="btn" id="tmGo" type="button">Crear usuario</button></div>
+        <p style="color:var(--mut);font-size:.85rem;margin-top:10px">Hasta 30 usuarios. Dale a cada persona su usuario y su clave; entra en esta misma página.</p>
       </div>
       <p id="tmNote" style="color:var(--mut);font-size:.85rem;margin-top:12px"></p>
+    </div>
+    <div class="form" style="max-width:720px;margin-top:16px">
+      <b>Cambiar mi clave</b>
+      <div style="display:flex;gap:10px;margin-top:10px"><input class="in" id="mePass" type="password" autocomplete="new-password" placeholder="Clave nueva (mínimo 6)"><button class="btn dk" id="meGo" type="button">Cambiar</button></div>
     </div>
   </section>
 
@@ -306,25 +316,16 @@ setInterval(()=>{const pend=orders.filter(o=>o.estado==="nuevo").length+avisos.f
 
 /* ---------------- login ---------------- */
 if(DB.mode==="demo"){$("#lDemo").classList.remove("hide");$("#live").classList.add("demo");$("#liveTx").textContent="Modo demo"}
-let signup=false;
-$("#lMode").onclick=()=>{signup=!signup;$("#lGo").textContent=signup?"Crear mi cuenta de operador":"Entrar";$("#lMode").textContent=signup?"Ya tengo clave, entrar":"¿Primera vez? Crea tu clave";$("#lPass").autocomplete=signup?"new-password":"current-password";$("#lErr").textContent=signup?"Usa el correo autorizado del negocio y una clave de al menos 6 caracteres.":""};
-$("#lReset").onclick=async()=>{const em=$("#lEmail").value.trim();if(!em){$("#lErr").textContent="Escribe tu correo arriba y vuelve a tocar «Olvidé mi clave».";return}try{await DB.reset(em);$("#lErr").textContent="Te enviamos un correo para cambiar la clave."}catch(err){$("#lErr").textContent="No se pudo enviar el correo: "+(err.code||err.message)}};
-const authMsg=err=>{const c=err.code||"";return c.includes("email-already-in-use")?"Ese correo ya tiene cuenta: toca «Ya tengo clave, entrar».":c.includes("weak-password")?"La clave debe tener al menos 6 caracteres.":c.includes("invalid-email")?"Ese correo no es válido.":/password|credential|user-not-found/i.test(c)?"Correo o clave incorrectos.":c.includes("too-many-requests")?"Demasiados intentos. Espera un momento.":(err.message||"No se pudo entrar.")};
+let setup=false;
+$("#lMode").onclick=()=>{setup=!setup;$("#lSetup").classList.toggle("hide",!setup);$("#lGo").textContent=setup?"Crear usuario del dueño":"Entrar";$("#lSub").textContent=setup?"Crea el usuario del dueño. Esto se hace una sola vez.":"Entra con tu usuario y tu clave.";$("#lMode").textContent=setup?"Ya tengo usuario, entrar":"Configuración inicial (solo la primera vez)";$("#lPass").autocomplete=setup?"new-password":"current-password";$("#lErr").textContent=""};
+const authMsg=err=>{const c=err.code||err.message||"";return c.includes("bad-user")?"El usuario debe tener de 3 a 20 letras o números (puede llevar . _ -), sin espacios.":c.includes("email-already-in-use")?"Ese usuario ya existe. Elige otro.":c.includes("weak-password")?"La clave debe tener al menos 6 caracteres.":/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?"Usuario o clave incorrectos.":c.includes("too-many-requests")?"Demasiados intentos. Espera un momento.":c.includes("ya-configurado")?"El panel ya tiene dueño. Entra con tu usuario.":c.includes("permission-denied")?"El código de activación no es correcto.":(err.message||"No se pudo entrar.")};
 $("#lform").addEventListener("submit",async e=>{e.preventDefault();unlockAudio();$("#lErr").textContent="";$("#lGo").disabled=true;
-  const em=$("#lEmail").value.trim(),pw=$("#lPass").value;
-  try{await (signup?DB.signup(em,pw):DB.login(em,pw));if(DB.mode==="demo")start({email:em||"demo",verified:true})}
-  catch(err){$("#lErr").textContent=authMsg(err)}
+  const us=$("#lUser").value,pw=$("#lPass").value;
+  try{if(setup)await DB.setupOwner(us,pw,$("#lCode").value.trim().toUpperCase());else await DB.login(us,pw);if(DB.mode==="demo")start({uid:"demo",usuario:DB.cleanUser(us)||"demo"})}
+  catch(err){console.error(err);$("#lErr").textContent=authMsg(err)}
   $("#lGo").disabled=false});
 let started=false;
-function gate(u){
-  if(!u){if(started)location.reload();return}
-  if(!u.verified){$("#lVerify").classList.remove("hide");$("#lvMail").textContent=u.email;$("#lGo").disabled=true;return}
-  $("#lVerify").classList.add("hide");$("#lGo").disabled=false;start(u);
-}
-DB.onAuth(gate);
-$("#lvDone").onclick=async()=>{const u=await DB.refreshUser();if(u&&u.verified)gate(u);else $("#lErr").textContent="Todavía no aparece confirmado. Abre el enlace del correo y vuelve a tocar."};
-$("#lvAgain").onclick=async()=>{try{await DB.sendVerify();$("#lErr").textContent="Listo, te reenviamos el correo."}catch(e){$("#lErr").textContent="Espera un momento antes de pedir otro correo."}};
-$("#lvOut").onclick=()=>DB.logout().then(()=>location.reload());
+DB.onAuth(u=>{if(u)start(u);else if(started)location.reload()});
 $("#outBtn").onclick=()=>DB.logout().then(()=>location.reload());
 
 /* ---------------- pestañas ---------------- */
@@ -334,10 +335,10 @@ $("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");i
 let orders=[],avisos=[],seenO=null,seenA=null;
 function start(u){
   if(started)return;started=true;
-  $("#login").classList.add("hide");$("#app").classList.remove("hide");$("#hWho").textContent=u.email||"";
+  $("#login").classList.add("hide");$("#app").classList.remove("hide");$("#hWho").textContent=u.usuario||"";
   try{if("Notification"in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}
   let permShown=false;
-  const permErr=e=>{if(permShown)return;permShown=true;const b=document.createElement("div");b.style.cssText="background:#fde4e6;color:#8a0b1f;border:1.5px solid #f7b9c0;border-radius:16px;padding:14px 16px;margin-bottom:16px;font-weight:600";b.textContent="⚠️ El correo "+(u.email||"")+" no está autorizado como operador, por eso no ves pedidos ni avisos. El dueño ("+OWNER+") tiene que agregarlo en la pestaña Equipo.";document.querySelector("main").prepend(b)};
+  const permErr=e=>{if(permShown)return;permShown=true;const b=document.createElement("div");b.style.cssText="background:#fde4e6;color:#8a0b1f;border:1.5px solid #f7b9c0;border-radius:16px;padding:14px 16px;margin-bottom:16px;font-weight:600";b.textContent="⚠️ El usuario «"+(u.usuario||"")+"» no tiene acceso a este panel, por eso no ves pedidos ni avisos. El dueño tiene que agregarlo en la pestaña Equipo.";document.querySelector("main").prepend(b)};
   DB.watchOrders(list=>{
     orders=list.sort((a,b)=>a.ts-b.ts);
     const ids=new Set(orders.map(o=>o.id));
@@ -443,25 +444,25 @@ function renderHoy(){
 function renderSugg(list){$("#sgList").innerHTML=list.map(s=>`<div class="sg"><div>${"⭐".repeat(+s.stars||0)}</div><p>${esc(s.txt||"")}</p><small>${s.mesa?"Mesa "+esc(s.mesa)+" · ":""}${new Date(s.ts).toLocaleString("es-DO")}</small></div>`).join("")||`<div class="empty">Todavía no hay sugerencias.</div>`}
 
 /* ---------------- equipo ---------------- */
-let team=[],isOwner=false;
-const OWNER=(window.ANDILINI_DUENO||"").toLowerCase();
+let team={},isOwner=false,me=null;
 function initTeam(u){
-  isOwner=DB.mode==="demo"||u.email===OWNER;
-  $("#tmOwner").textContent="Dueño: "+(OWNER||"—")+(u.email===OWNER?" (tú)":"");
-  $("#tmAdd").classList.toggle("hide",!isOwner);
-  $("#tmNote").textContent=isOwner?"":"Solo el dueño puede cambiar esta lista.";
-  DB.watchTeam(list=>{team=list;renderTeam()},()=>{$("#tmList").innerHTML=`<p style="color:var(--mut)">No tienes permiso para ver el equipo.</p>`});
+  me=u;
+  DB.watchTeam(t=>{team=t||{};isOwner=DB.mode==="demo"||team.owner===u.uid;renderTeam()},()=>{$("#tmList").innerHTML=`<p style="color:var(--mut)">No tienes permiso para ver el equipo.</p>`});
 }
 function renderTeam(){
-  $("#tmList").innerHTML=team.length?team.map(e=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)"><span style="flex:1;font-weight:600">${esc(e)}</span>${isOwner?`<button class="btn g sm" type="button" data-rmop="${esc(e)}">Quitar</button>`:""}</div>`).join(""):`<p style="color:var(--mut)">Todavía no hay operadores además del dueño.</p>`;
+  $("#tmOwner").textContent="Dueño: "+(team.ownerUser||"—")+(team.owner===me.uid?" (tú)":"");
+  $("#tmAdd").classList.toggle("hide",!isOwner);
+  $("#tmNote").textContent=isOwner?"":"Solo el dueño puede crear o quitar usuarios.";
+  const m=team.miembros||[];
+  $("#tmList").innerHTML=m.length?m.map(x=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)"><span style="flex:1"><b>${esc(x.usuario)}</b>${x.nombre?` <small style="color:var(--mut)">· ${esc(x.nombre)}</small>`:""}</span>${isOwner?`<button class="btn g sm" type="button" data-rmop="${esc(x.uid)}">Quitar</button>`:""}</div>`).join(""):`<p style="color:var(--mut)">Todavía no hay más usuarios.</p>`;
 }
-$("#tmGo").onclick=async()=>{const e=$("#tmEmail").value.trim().toLowerCase();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){toast("Escribe un correo válido");return}
-  if(e===OWNER||team.includes(e)){toast("Ese correo ya tiene acceso");return}
-  if(team.length>=20){toast("Máximo 20 correos");return}
-  try{await DB.saveTeam([...team,e]);$("#tmEmail").value="";toast("✓ "+e+" ya puede entrar al panel")}catch(err){console.error(err);toast("⚠️ No se pudo guardar")}};
+$("#tmGo").onclick=async()=>{const b=$("#tmGo"),us=$("#tmUser").value,pw=$("#tmPass").value,nm=$("#tmName").value.trim().slice(0,40);
+  if((team.miembros||[]).length>=30){toast("Máximo 30 usuarios");return}
+  b.disabled=true;try{const u=await DB.createMember(us,pw,nm);$("#tmUser").value="";$("#tmPass").value="";$("#tmName").value="";toast("✓ Usuario «"+u+"» creado")}catch(err){console.error(err);toast("⚠️ "+authMsg(err))}b.disabled=false};
 document.addEventListener("click",async ev=>{const b=ev.target.closest("[data-rmop]");if(!b)return;if(!b.dataset.sure){b.dataset.sure="1";b.textContent="¿Seguro?";return}
-  try{await DB.saveTeam(team.filter(x=>x!==b.dataset.rmop));toast("Acceso quitado")}catch(err){toast("⚠️ No se pudo guardar")}});
+  try{await DB.removeMember(b.dataset.rmop);toast("Acceso quitado")}catch(err){toast("⚠️ No se pudo quitar")}});
+$("#meGo").onclick=async()=>{const pw=$("#mePass").value;if(pw.length<6){toast("La clave debe tener al menos 6 caracteres");return}
+  try{await DB.changePassword(pw);$("#mePass").value="";toast("✓ Clave cambiada")}catch(err){toast((err.code||"").includes("recent-login")?"Por seguridad, sal y vuelve a entrar, y cámbiala enseguida.":"⚠️ No se pudo cambiar")}};
 
 /* ---------------- QR ---------------- */
 function initQR(){const base=location.href.replace(/operador\.html.*$/,"index.html");$("#qBase").value=base}

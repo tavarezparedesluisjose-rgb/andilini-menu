@@ -34,11 +34,13 @@ La forma más fácil, sin instalar nada:
 
 ## 3. Primer uso
 
-1. Abre `operador.html` en la tablet o computadora de la caja y entra con tu correo y clave.
-2. Toca **🔔 Sonido** si aparece apagado y acepta las notificaciones del navegador.
-3. Pestaña **Negocio**: llena Wi-Fi, Instagram, dirección, horario y el enlace del mapa.
-4. Pestaña **Menú y precios**: revisa los precios y guarda.
-5. Pestaña **QR de mesas**: pon cuántas mesas tienes, toca **Generar QR** y luego **Imprimir**.
+1. Abre `operador.html` y toca **Configuración inicial (solo la primera vez)**.
+2. Elige tu usuario de dueño (ej. `luis`), una clave y escribe el **código de activación** que te dio Claude. Esto se hace una sola vez.
+3. Pestaña **Equipo**: crea un usuario y una clave para cada persona (cajero, mesero, cocina). Hasta 30.
+4. Pestaña **Negocio**: llena Wi-Fi, Instagram, dirección, horario y el enlace del mapa.
+5. Pestaña **QR de mesas**: genera e imprime los QR.
+
+Cada persona entra en la misma página con su usuario y su clave. Si alguien olvida su clave, el dueño lo quita en Equipo y le crea un usuario nuevo.
 
 Deja el panel abierto mientras el local esté abierto: suena con cada pedido nuevo y vuelve a sonar cada 20 segundos mientras haya pedidos sin aceptar o mesas esperando.
 

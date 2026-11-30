@@ -14,6 +14,3 @@ window.FIREBASE_CONFIG = {
   appId: "1:797973028766:web:daa24229e3b58cd2d0c08f"
 };
 
-/* Correo del dueño: es el único que puede agregar o quitar operadores desde el panel (pestaña Equipo).
-   Si lo cambias aquí, cámbialo también en firestore.rules. */
-window.ANDILINI_DUENO = "tavarezparedesluisjose@gmail.com";
